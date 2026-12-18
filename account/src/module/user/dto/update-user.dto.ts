@@ -6,6 +6,4 @@ import { CreateUserDto } from './create-user.dto';
  * кроме пароля (пароль меняется отдельной логикой и
  * в базе хранится только в виде hash/salt).
  */
-export class UpdateUserDto extends PartialType(
-  OmitType(CreateUserDto, ['password'] as const),
-) {}
+export class UpdateUserDto extends PartialType(OmitType(CreateUserDto, ['password'] as const)) {}

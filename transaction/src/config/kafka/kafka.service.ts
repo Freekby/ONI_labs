@@ -10,9 +10,7 @@ import { KafkaEvent } from './kafka.interface';
  */
 @Injectable()
 export class KafkaService implements OnModuleInit {
-  constructor(
-    @Inject(KAFKA_CLIENT) private readonly kafkaClient: ClientKafka,
-  ) {}
+  constructor(@Inject(KAFKA_CLIENT) private readonly kafkaClient: ClientKafka) {}
 
   async onModuleInit(): Promise<void> {
     await this.kafkaClient.connect();

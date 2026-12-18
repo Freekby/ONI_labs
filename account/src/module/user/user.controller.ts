@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -31,9 +22,7 @@ export class UserController {
   }
 
   @Get()
-  findAll(
-    @Query() getUserFilterDto: GetUserFilterDto,
-  ): Promise<{ items: UserDto[]; total: number }> {
+  findAll(@Query() getUserFilterDto: GetUserFilterDto): Promise<{ items: UserDto[]; total: number }> {
     return this.userService.findAll(getUserFilterDto);
   }
 
@@ -52,10 +41,7 @@ export class UserController {
   }
 
   @Patch(':id')
-  update(
-    @Param('id') id: string,
-    @Body() updateUserDto: UpdateUserDto,
-  ): Promise<void> {
+  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto): Promise<void> {
     return this.userService.update(id, updateUserDto);
   }
 

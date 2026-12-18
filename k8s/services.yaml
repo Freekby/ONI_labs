@@ -45,6 +45,9 @@ spec:
               value: account
             - name: KAFKA_CONSUMER_GROUP_ID
               value: account-consumer
+            # Миграции выполняет Job account-migration (k8s/migrations.yaml)
+            - name: DB_MIGRATIONS_RUN
+              value: "false"
           readinessProbe:
             tcpSocket:
               port: 9000
@@ -181,6 +184,9 @@ spec:
               value: transaction
             - name: KAFKA_CONSUMER_GROUP_ID
               value: transaction-consumer
+            # Миграции выполняет Job transaction-migration (k8s/migrations.yaml)
+            - name: DB_MIGRATIONS_RUN
+              value: "false"
           readinessProbe:
             tcpSocket:
               port: 9002

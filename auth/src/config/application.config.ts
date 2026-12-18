@@ -57,9 +57,7 @@ export class ApplicationConfig {
   ACCOUNT_URL: string;
 }
 
-export function validateEnvironment(
-  config: Record<string, unknown>,
-): Record<string, unknown> {
+export function validateEnvironment(config: Record<string, unknown>): Record<string, unknown> {
   const validated = plainToInstance(ApplicationConfig, config, {
     enableImplicitConversion: true,
   });
@@ -68,10 +66,7 @@ export function validateEnvironment(
   });
 
   if (errors.length > 0) {
-    const messages = errors.map(
-      (error) =>
-        `${error.property}: ${Object.values(error.constraints || {}).join(', ')}`,
-    );
+    const messages = errors.map((error) => `${error.property}: ${Object.values(error.constraints || {}).join(', ')}`);
     throw new Error(`Invalid environment configuration:\n  ${messages.join('\n  ')}`);
   }
 

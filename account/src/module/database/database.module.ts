@@ -25,9 +25,7 @@ import migrations from './migrations';
         entities: [UserEntity],
         migrations,
         migrationsRun: config.get('DB_MIGRATIONS_RUN') === 'true',
-        migrationsTableName:
-          config.get<string>('DB_MIGRATIONS_TABLE_NAME') ||
-          'database_migrations',
+        migrationsTableName: config.get<string>('DB_MIGRATIONS_TABLE_NAME') || 'database_migrations',
       }),
     }),
   ],

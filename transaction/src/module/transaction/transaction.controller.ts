@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { TransactionService } from './transaction.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { GetTransactionsFilterDto } from './dto/get-transactions-filter.dto';
@@ -26,9 +19,7 @@ export class TransactionController {
   }
 
   @Get()
-  async getTransactions(
-    @Query() query: GetTransactionsFilterDto,
-  ): Promise<{ items: TransactionDto[]; total: number }> {
+  async getTransactions(@Query() query: GetTransactionsFilterDto): Promise<{ items: TransactionDto[]; total: number }> {
     return this.transactionService.getTransactions(query);
   }
 }

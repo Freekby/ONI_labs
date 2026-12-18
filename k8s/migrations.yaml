@@ -1,0 +1,62 @@
+# Jobs применения миграций (глава 5 книги — контейнеры миграций).
+# Запускаются один раз до старта сервисов:
+#   kubectl -n book apply -f k8s/migrations.yaml
+#   kubectl -n book wait --for=condition=complete job/account-migration job/transaction-migration --timeout=180s
+#   kubectl -n book apply -f k8s/services.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: account-migration
+  namespace: book
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app: account-migration
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: account-migration
+          image: account-migration:1.0.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: book-config
+          env:
+            - name: DB_DATABASE
+              value: account-db
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: DB_PASSWORD
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: transaction-migration
+  namespace: book
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app: transaction-migration
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: transaction-migration
+          image: transaction-migration:1.0.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: book-config
+          env:
+            - name: DB_DATABASE
+              value: transaction-db
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: DB_PASSWORD

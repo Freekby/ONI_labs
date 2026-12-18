@@ -9,11 +9,7 @@ import { RedisModule } from 'src/config/redis/redis.module';
 import { KafkaModule } from 'src/config/kafka/kafka.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([UserEntity]),
-    RedisModule,
-    KafkaModule,
-  ],
+  imports: [TypeOrmModule.forFeature([UserEntity]), RedisModule, KafkaModule],
   providers: [UserService, UserRepository],
   controllers: [UserController, UserKafkaController],
 })

@@ -1,16 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {
-  DeepPartial,
-  Repository,
-  SelectQueryBuilder,
-} from 'typeorm';
+import { DeepPartial, Repository, SelectQueryBuilder } from 'typeorm';
 import { UserEntity } from './entities/user.entity';
-import {
-  ChangeBalanceParams,
-  CheckExistUserParams,
-  FindUserParams,
-} from './user.types';
+import { ChangeBalanceParams, CheckExistUserParams, FindUserParams } from './user.types';
 
 /**
  * Репозиторий пользователей — паттерн «Репозиторий» (глава 1):
@@ -23,9 +15,7 @@ export class UserRepository {
     private readonly userRepository: Repository<UserEntity>,
   ) {}
 
-  async createUser<T extends DeepPartial<UserEntity>>(
-    entity: T,
-  ): Promise<UserEntity> {
+  async createUser<T extends DeepPartial<UserEntity>>(entity: T): Promise<UserEntity> {
     return this.userRepository.save(entity);
   }
 
@@ -37,15 +27,15 @@ export class UserRepository {
     return this.userRepository.findOneBy({ login, isDeleted: false });
   }
 
-  async findAndCount(
-    params: FindUserParams,
-  ): Promise<{ items: UserEntity[]; total: number }> {
+  async findAndCount(params: FindUserParams): Promise<{ items: UserEntity[]; total: number }> {
     const [items, total] = await this.qb(params).getManyAndCount();
     return { items, total };
   }
 
   async updateUser(params: DeepPartial<UserEntity>): Promise<void> {
-    const { balance, isDeleted, ...updateUser } = params;
+    // balance и isDeleted меняются только отдельными методами
+    // changeBalance / deleteUser — в обновлении профиля их быть не должно
+    const { balance: _balance, isDeleted: _isDeleted, ...updateUser } = params;
     await this.userRepository.update({ userId: params.userId }, updateUser);
   }
 
@@ -59,10 +49,7 @@ export class UserRepository {
     await this.userRepository.update({ userId }, { isDeleted: true });
   }
 
-  async checkExistUser(
-    params: CheckExistUserParams,
-    alias = 'user',
-  ): Promise<boolean> {
+  async checkExistUser(params: CheckExistUserParams, alias = 'user'): Promise<boolean> {
     const query = this.userRepository.createQueryBuilder(alias);
 
     query.where(`${alias}.login = :login`, { login: params.login });
@@ -77,10 +64,7 @@ export class UserRepository {
    * QueryBuilder с необязательными фильтрами и пагинацией.
    * Удаленные пользователи не возвращаются никогда.
    */
-  qb(
-    params: FindUserParams = {},
-    alias = 'user',
-  ): SelectQueryBuilder<UserEntity> {
+  qb(params: FindUserParams = {}, alias = 'user'): SelectQueryBuilder<UserEntity> {
     const query = this.userRepository.createQueryBuilder(alias);
 
     query.andWhere(`${alias}.isDeleted = :isDeleted`, { isDeleted: false });

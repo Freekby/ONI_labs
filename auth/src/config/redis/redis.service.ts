@@ -4,9 +4,7 @@ import { RedisModuleOptions } from './redis.interface';
 export function createRedisConnection(options: RedisModuleOptions): Redis {
   const { config } = options;
 
-  const client = config?.url
-    ? new Redis(config.url, config)
-    : new Redis(config);
+  const client = config?.url ? new Redis(config.url, config) : new Redis(config);
 
   // Обработчик ошибок подключения: сервис продолжает работать
   // и повторяет попытки подключения (retryStrategy), не падая сам.

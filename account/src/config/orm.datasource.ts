@@ -18,6 +18,5 @@ export default new DataSource({
   entities: [UserEntity],
   migrations,
   migrationsRun: process.env.DB_MIGRATIONS_RUN === 'true',
-  migrationsTableName:
-    process.env.DB_MIGRATIONS_TABLE_NAME || 'database_migrations',
+  migrationsTableName: process.env.DB_MIGRATIONS_TABLE_NAME || 'database_migrations',
 });

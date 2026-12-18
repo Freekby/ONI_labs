@@ -1,15 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {
-  DeepPartial,
-  Repository,
-  SelectQueryBuilder,
-} from 'typeorm';
+import { DeepPartial, Repository, SelectQueryBuilder } from 'typeorm';
 import { TransactionEntity } from './entities/transaction.entity';
-import {
-  FindTransactionParams,
-  TransactionStatus,
-} from './transaction.types';
+import { FindTransactionParams, TransactionStatus } from './transaction.types';
 
 /**
  * Репозиторий транзакций (глава 4).
@@ -23,16 +16,11 @@ export class TransactionRepository {
     private readonly transactionRepository: Repository<TransactionEntity>,
   ) {}
 
-  async createTransaction<T extends DeepPartial<TransactionEntity>>(
-    entity: T,
-  ): Promise<TransactionEntity> {
+  async createTransaction<T extends DeepPartial<TransactionEntity>>(entity: T): Promise<TransactionEntity> {
     return this.transactionRepository.save(entity);
   }
 
-  async updateStatus(
-    id: string,
-    status: TransactionStatus,
-  ): Promise<void> {
+  async updateStatus(id: string, status: TransactionStatus): Promise<void> {
     await this.transactionRepository.update({ id }, { status });
   }
 
@@ -40,17 +28,12 @@ export class TransactionRepository {
     return this.transactionRepository.findOneBy({ id });
   }
 
-  async findByParams(
-    params: FindTransactionParams,
-  ): Promise<{ items: TransactionEntity[]; total: number }> {
+  async findByParams(params: FindTransactionParams): Promise<{ items: TransactionEntity[]; total: number }> {
     const [items, total] = await this.qb(params).getManyAndCount();
     return { items, total };
   }
 
-  qb(
-    params: FindTransactionParams = {},
-    alias = 'transaction',
-  ): SelectQueryBuilder<TransactionEntity> {
+  qb(params: FindTransactionParams = {}, alias = 'transaction'): SelectQueryBuilder<TransactionEntity> {
     const { userIds, ids, amounts, type, status, take, skip } = params;
     const query = this.transactionRepository.createQueryBuilder(alias);
 

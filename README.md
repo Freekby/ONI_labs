@@ -37,9 +37,18 @@ Docker / Kubernetes.
 | **transaction** | 9002 | `/api/transaction` | PostgreSQL `transaction-db` | Записи о транзакциях (WITHDRAWL / DEPOSIT / TRANSFER), статусы, паттерн Saga через Kafka | 4 |
 
 **Инфраструктура** (`docker/docker-compose.yaml`):
-PostgreSQL (порты 5132→5432, базы создаёт `docker/sql/init.sql`),
-Redis + redis-commander (UI на :29094), Zookeeper + Kafka (хост-доступ на
-:29092), Kafka UI (на :29093).
+PostgreSQL 16 (порты 5132→5432, базы создаёт `docker/sql/init.sql`),
+Redis 7 + redis-commander (UI на :29094), Zookeeper + Kafka 7.6.1 (хост-доступ на
+:29092), Kafka UI (на :29093). Версии образов закреплены, т. к. `:latest`
+со временем перестали быть совместимы с конфигурацией из книги (PostgreSQL 18+
+изменил каталог данных, Kafka 8 требует KRaft вместо Zookeeper, тег
+`bitnami/redis:7.0` удалён с Docker Hub).
+
+**Полный стек в Docker** (`docker/docker-compose.full.yaml`): та же
+инфраструктура + три микросервиса (собираются из `Dockerfile` в их каталогах) +
+контейнеры миграций `account_migration` и `transaction_migration`
+(`Dockerfile.migration`), которые один раз применяют миграции и завершаются.
+См. раздел «Запуск всего стека в Docker».
 
 ## Стек
 
@@ -65,6 +74,81 @@ cd transaction && npm install && npm run build && npm start & # :9002
 
 Миграции выполняются автоматически при старте (`DB_MIGRATIONS_RUN=true`);
 можно запустить их и вручную: `npm run migration:run` (в каталоге сервиса).
+
+## Тесты, линтер, CI (главы 1 и 5)
+
+В каждом сервисе настроены ESLint + Prettier (`.eslintrc.js`, `.prettierrc`) и
+Jest (`jest` в `package.json`, `*.spec.ts` рядом с кодом):
+
+```bash
+cd transaction   # или account, auth
+npm run lint     # ESLint + Prettier --fix
+npm run test     # unit-тесты (Jest + @nestjs/testing + jest-mock-extended)
+npm run test:cov # с покрытием
+npm run build    # сборка (nest build)
+```
+
+Покрыто тестами: `TransactionService` (create DEPOSIT/TRANSFER/WITHDRAWL,
+публикация событий, updateStatus по `BalanceChanged`), `UserService`
+(регистрация/хеширование argon2, проверка пароля, изменение баланса,
+Saga-обработчик `applyTransactionSaved` с COMPLETED/FAILED, мягкое удаление +
+сброс Redis), `AuthService` (login через Account + кеш Redis, refresh-токен).
+
+GitHub Actions (`.github/workflows/`): `account.yaml`, `auth.yaml`,
+`transaction.yaml` — на `push` и `workflow_dispatch` выполняют
+`npm ci` → `lint` → `test` → `build` (глава 5 книги); `deploy.yaml` —
+сборка Docker-образов и публикация в Docker Hub (нужны секреты
+`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`).
+
+## Запуск всего стека в Docker (глава 5)
+
+```bash
+cd docker
+docker compose -f docker-compose.full.yaml up -d --build
+```
+
+Поднимаются: PostgreSQL, Redis, Zookeeper, Kafka, Kafka UI, redis-commander,
+контейнеры миграций (`account_migration`, `transaction_migration` — завершаются
+с кодом 0), а затем сервисы `account`, `auth`, `transaction` на портах
+9000/9001/9002. Сервисы ждут успешного завершения миграций
+(`condition: service_completed_successfully`). Остановка:
+`docker compose -f docker-compose.full.yaml down`.
+
+## Развёртывание в Kubernetes (глава 5)
+
+```bash
+# 1. Собрать образы сервисов и миграций
+docker build -t account:1.0.0 ./account
+docker build -t account-migration:1.0.0 -f ./account/Dockerfile.migration ./account
+docker build -t auth:1.0.0 ./auth
+docker build -t transaction:1.0.0 ./transaction
+docker build -t transaction-migration:1.0.0 -f ./transaction/Dockerfile.migration ./transaction
+
+# 2. Загрузить образы в кластер (kind / minikube)
+kind load docker-image account:1.0.0 account-migration:1.0.0 auth:1.0.0 transaction:1.0.0 transaction-migration:1.0.0
+# или: minikube image load account:1.0.0 account-migration:1.0.0 auth:1.0.0 transaction:1.0.0 transaction-migration:1.0.0
+
+# 3. Развернуть
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/configmap.yaml -f k8s/secrets.yaml
+kubectl apply -f k8s/postgres.yaml -f k8s/redis.yaml -f k8s/kafka.yaml
+kubectl apply -f k8s/migrations.yaml               # Job'ы миграций
+kubectl -n book wait --for=condition=complete job/account-migration job/transaction-migration --timeout=180s
+kubectl apply -f k8s/services.yaml
+kubectl apply -f k8s/ingress.yaml     # опционально (ingress-nginx)
+
+# Проверка
+kubectl -n book get pods
+kubectl -n book port-forward svc/auth 9001:9001
+```
+
+Состав манифестов (`k8s/`): namespace, ConfigMap/Secret с переменными
+окружения, PostgreSQL (PVC + init.sql для создания баз), Redis, Zookeeper +
+Kafka + Kafka UI, Job'ы миграций (`migrations.yaml`), деплойменты и сервисы трёх
+микросервисов (ClusterIP, пробы готовности/живучести), Ingress с маршрутизацией
+по префиксам. В деплойментах `account`/`transaction` `DB_MIGRATIONS_RUN=false` —
+миграции выполняются только Job'ами. Все манифесты проверены
+`kubeconform -strict`.
 
 Swagger каждого сервиса:
 
@@ -126,35 +210,6 @@ curl http://localhost:9000/api/account/user/<userId>
 Каждый сервис хранит свои данные и общается только по событиям — распределённая
 транзакция не блокирует участников (в отличие от двухфазной фиксации).
 
-## Развёртывание в Kubernetes (глава 5)
-
-```bash
-# 1. Собрать образы
-docker build -t account:1.0.0 ./account
-docker build -t auth:1.0.0 ./auth
-docker build -t transaction:1.0.0 ./transaction
-
-# 2. Загрузить образы в кластер (kind / minikube)
-kind load docker-image account:1.0.0 auth:1.0.0 transaction:1.0.0
-# или: minikube image load account:1.0.0 auth:1.0.0 transaction:1.0.0
-
-# 3. Развернуть
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/configmap.yaml -f k8s/secrets.yaml
-kubectl apply -f k8s/postgres.yaml -f k8s/redis.yaml -f k8s/kafka.yaml
-kubectl apply -f k8s/services.yaml
-kubectl apply -f k8s/ingress.yaml     # опционально (ingress-nginx)
-
-# Проверка
-kubectl -n book get pods
-kubectl -n book port-forward svc/auth 9001:9001
-```
-
-Состав манифестов (`k8s/`): namespace, ConfigMap/Secret с переменными
-окружения, PostgreSQL (PVC + init.sql для создания баз), Redis, Zookeeper +
-Kafka + Kafka UI, деплойменты и сервисы трёх микросервисов (ClusterIP,
-пробы готовности/живучести), Ingress с маршрутизацией по префиксам.
-
 ## Структура репозитория
 
 ```
@@ -167,9 +222,13 @@ auth/             # микросервис Auth (главы 2–3)
   src/module/auth/       # login / refresh, JWT
 transaction/      # микросервис Transaction (глава 4)
   src/module/transaction/  # entity, DTO, repository, service, Saga-контроллер
-docker/           # docker-compose.yaml, .env, sql/init.sql
-k8s/              # манифесты Kubernetes (глава 5)
+docker/           # docker-compose.yaml (инфраструктура), docker-compose.full.yaml (весь стек), .env, sql/init.sql
+k8s/              # манифесты Kubernetes (глава 5), в т.ч. migrations.yaml (Job'ы миграций)
+.github/workflows/# GitHub Actions: lint + test + build, сборка образов (глава 5)
 ```
+
+В каждом сервисе дополнительно: `Dockerfile`, `Dockerfile.migration`,
+`.eslintrc.js`, `.prettierrc`, `.env` / `.env.example`, unit-тесты `src/**/*.spec.ts`.
 
 ## Отличия от листингов книги (исправленные ошибки опечаток)
 
@@ -203,3 +262,15 @@ k8s/              # манифесты Kubernetes (глава 5)
     `UserDto` (книга сама предупреждает о небезопасности).
 15. Redis: книга завершала процесс при обрыве (`kill(pid)` в retryStrategy) —
     используются экспоненциальные повторные подключения.
+16. `CreateUserDto`: поля `middleName` и `email` объявлены необязательными, но
+    без `@IsOptional()` валидатор отклонял регистрацию без них (400) — добавлен
+    `@IsOptional()`.
+17. `TransactionEntity`: колонка `userId` не имела `name: 'user_id'`, хотя
+    миграция создаёт `user_id` — TypeORM обращался к несуществующей колонке
+    `"userId"` (500 на создании и выборке транзакций) — добавлен маппинг.
+18. Docker/Kubernetes: закреплены версии образов (`postgres:16`,
+    `confluentinc/cp-zookeeper:7.6.1`, `confluentinc/cp-kafka:7.6.1`,
+    `redis:7` вместо удалённого `bitnami/redis:7.0`), т. к. `:latest` перестали
+    работать с конфигурацией из книги.
+19. `k8s/postgres.yaml`: блок `volumes` находился внутри контейнера, а не на
+    уровне пода — манифест был невалиден, вынесен на уровень `spec.template.spec`.

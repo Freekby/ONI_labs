@@ -1,11 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import {
-  GetUsersByFiltersParam,
-  GetUsersResponse,
-  VerificationParams,
-} from './account.types';
+import { GetUsersByFiltersParam, GetUsersResponse, VerificationParams } from './account.types';
 
 /**
  * Внутренний клиент сервиса Account (глава 2):
@@ -36,9 +32,7 @@ export class InternalAccountService {
   }
 
   /** Получение пользователей по фильтрам (login, userIds, phones) */
-  async getUsersByFilter(
-    params: GetUsersByFiltersParam,
-  ): Promise<GetUsersResponse> {
+  async getUsersByFilter(params: GetUsersByFiltersParam): Promise<GetUsersResponse> {
     const url = `${this.config.get('ACCOUNT_URL')}/user`;
     const res = await this.httpService.axiosRef.get<GetUsersResponse>(url, {
       params,

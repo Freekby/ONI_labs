@@ -1,0 +1,32 @@
+name: Transaction
+
+on: [workflow_dispatch, push]
+
+jobs:
+  stage_dev:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: transaction
+    steps:
+      - name: get code
+        uses: actions/checkout@v4
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: transaction/package-lock.json
+
+      - name: install deps
+        run: npm ci
+
+      - name: lint
+        run: npm run lint
+
+      - name: unit-test
+        run: npm run test
+
+      - name: build
+        run: npm run build

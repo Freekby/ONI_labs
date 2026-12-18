@@ -34,9 +34,7 @@ export class TransactionService {
 
     if (transactionType === TransactionType.TRANSFER) {
       if (!recipient) {
-        throw new BadRequestException(
-          'Field "recipient" is required for TRANSFER',
-        );
+        throw new BadRequestException('Field "recipient" is required for TRANSFER');
       }
       return this.createTransferTransaction(params);
     }
@@ -64,12 +62,11 @@ export class TransactionService {
   async createTransferTransaction(params: CreateTransactionDto): Promise<void> {
     const { userId, amount, recipient } = params;
 
-    const transactionWithdrawl =
-      await this.transactionRepository.createTransaction({
-        userId,
-        amount: '-' + amount,
-        type: TransactionType.TRANSFER,
-      });
+    const transactionWithdrawl = await this.transactionRepository.createTransaction({
+      userId,
+      amount: '-' + amount,
+      type: TransactionType.TRANSFER,
+    });
 
     const dataWithdrawl: EventTransactionSavedData = {
       userId,
@@ -83,12 +80,11 @@ export class TransactionService {
       data: dataWithdrawl,
     });
 
-    const transactionDeposit =
-      await this.transactionRepository.createTransaction({
-        userId: recipient,
-        amount,
-        type: TransactionType.TRANSFER,
-      });
+    const transactionDeposit = await this.transactionRepository.createTransaction({
+      userId: recipient,
+      amount,
+      type: TransactionType.TRANSFER,
+    });
 
     const dataDeposit: EventTransactionSavedData = {
       userId: recipient,
@@ -112,10 +108,7 @@ export class TransactionService {
       transactionStatus = TransactionStatus.FAILED;
     }
 
-    await this.transactionRepository.updateStatus(
-      transactionId,
-      transactionStatus,
-    );
+    await this.transactionRepository.updateStatus(transactionId, transactionStatus);
   }
 
   async getTransaction(id: string): Promise<TransactionDto> {
@@ -123,9 +116,7 @@ export class TransactionService {
     return new TransactionDto(transaction);
   }
 
-  async getTransactions(
-    params: GetTransactionsFilterDto,
-  ): Promise<{ items: TransactionDto[]; total: number }> {
+  async getTransactions(params: GetTransactionsFilterDto): Promise<{ items: TransactionDto[]; total: number }> {
     const { items, total } = await this.transactionRepository.findByParams({
       ...params,
       type: params.transactionType,

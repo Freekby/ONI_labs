@@ -15,11 +15,12 @@ spec:
     spec:
       containers:
         - name: redis
-          image: docker.io/bitnami/redis:7.0
+          image: redis:7
+          command:
+            - sh
+            - -c
           args:
-            - redis-server
-            - --requirepass
-            - $(REDIS_PASSWORD)
+            - exec redis-server --requirepass "$REDIS_PASSWORD"
           env:
             - name: REDIS_PASSWORD
               valueFrom:

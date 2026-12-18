@@ -1,11 +1,6 @@
 import * as crypto from 'node:crypto';
 import * as argon from 'argon2';
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import { REDIS_TOKEN } from 'src/config/redis/redis.constant';
 import { KafkaService } from 'src/config/kafka/kafka.service';
@@ -16,13 +11,7 @@ import { ChangeBalanceDto } from './dto/change-balance.dto';
 import { SignInDto } from './dto/sign-in.dto';
 import { UserDto } from './dto/user.dto';
 import { UserRepository } from './user.repository';
-import {
-  BalanceChanedStatus,
-  EventBalanceChangedData,
-  EventNameEnum,
-  EventTransactionSavedData,
-  TransactionType,
-} from './user.types';
+import { BalanceChanedStatus, EventBalanceChangedData, EventNameEnum, EventTransactionSavedData, TransactionType } from './user.types';
 
 /**
  * Бизнес-логика пользователей (главы 1–4).
@@ -54,12 +43,8 @@ export class UserService {
     });
   }
 
-  async findAll(
-    getUserFilterDto: GetUserFilterDto,
-  ): Promise<{ items: UserDto[]; total: number }> {
-    const { items: users, total } = await this.userRepository.findAndCount(
-      getUserFilterDto,
-    );
+  async findAll(getUserFilterDto: GetUserFilterDto): Promise<{ items: UserDto[]; total: number }> {
+    const { items: users, total } = await this.userRepository.findAndCount(getUserFilterDto);
     const dtos = users.map((user) => new UserDto(user));
     return { items: dtos, total };
   }
@@ -107,11 +92,7 @@ export class UserService {
       throw new NotFoundException('User not found');
     }
 
-    const newBalance = this.calculateBalance(
-      user.balance,
-      amount,
-      transactionType,
-    );
+    const newBalance = this.calculateBalance(user.balance, amount, transactionType);
 
     await this.userRepository.changeBalance({
       userId,
@@ -124,9 +105,7 @@ export class UserService {
    * TransactionSaved из Kafka, изменение баланса и публикация
    * события BalanceChanged со статусом COMPLETED/FAILED.
    */
-  async applyTransactionSaved(
-    message: EventTransactionSavedData,
-  ): Promise<void> {
+  async applyTransactionSaved(message: EventTransactionSavedData): Promise<void> {
     const { userId, amount, transactionType, transactionId } = message;
 
     try {
@@ -135,11 +114,7 @@ export class UserService {
         throw new NotFoundException('User not found');
       }
 
-      const newBalance = this.calculateBalance(
-        user.balance,
-        amount,
-        transactionType,
-      );
+      const newBalance = this.calculateBalance(user.balance, amount, transactionType);
 
       await this.userRepository.changeBalance({
         userId,
@@ -166,11 +141,7 @@ export class UserService {
     }
   }
 
-  private calculateBalance(
-    balance: string,
-    amount: string,
-    transactionType: TransactionType,
-  ): number {
+  private calculateBalance(balance: string, amount: string, transactionType: TransactionType): number {
     let newBalance: number;
 
     if (transactionType === TransactionType.DEPOSIT) {

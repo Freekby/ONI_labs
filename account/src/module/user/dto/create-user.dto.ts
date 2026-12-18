@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Expose } from 'class-transformer';
-import { IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 /**
  * DTO создания пользователя (глава 1).
@@ -63,6 +63,7 @@ export class CreateUserDto {
     example: 'Иванович',
   })
   @Expose()
+  @IsOptional()
   @IsString()
   middleName?: string;
 
@@ -73,6 +74,7 @@ export class CreateUserDto {
     example: 'ivanov@example.com',
   })
   @Expose()
+  @IsOptional()
   @IsString()
   email?: string;
 }

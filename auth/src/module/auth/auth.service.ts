@@ -1,9 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
@@ -36,9 +31,7 @@ export class AuthService {
   ) {}
 
   async login(params: SignInDto): Promise<JwtDto> {
-    const isPasswordCorrect = await this.accountServiceInternal.verification(
-      params,
-    );
+    const isPasswordCorrect = await this.accountServiceInternal.verification(params);
     if (!isPasswordCorrect) {
       throw new UnauthorizedException();
     }

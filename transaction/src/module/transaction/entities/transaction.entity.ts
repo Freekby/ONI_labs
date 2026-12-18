@@ -14,6 +14,7 @@ export class TransactionEntity extends AbstractEntity {
 
   @Column('varchar', {
     comment: 'Идентификатор пользователя, совершающего транзакцию',
+    name: 'user_id',
     nullable: false,
   })
   userId: string;

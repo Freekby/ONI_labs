@@ -8,9 +8,7 @@ export const kafkaOptionsFactory = (): KafkaOptions => {
   const options: KafkaOptions['options'] = {
     client: {
       clientId: process.env.KAFKA_CLIENT_ID || 'account',
-      brokers: (process.env.KAFKA_CLIENT_BROKERS || 'localhost:29092').split(
-        ',',
-      ),
+      brokers: (process.env.KAFKA_CLIENT_BROKERS || 'localhost:29092').split(','),
     },
     consumer: {
       groupId: process.env.KAFKA_CONSUMER_GROUP_ID || 'account-consumer',

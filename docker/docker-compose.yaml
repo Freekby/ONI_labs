@@ -2,7 +2,7 @@ version: "3.9"
 
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:16
     container_name: book-dbs
     ports:
       - "5132:5432"
@@ -14,7 +14,7 @@ services:
 
   # Kafka (Saga event bus)
   zookeeper:
-    image: confluentinc/cp-zookeeper:latest
+    image: confluentinc/cp-zookeeper:7.6.1
     container_name: book-kafka-zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
 
   kafka:
-    image: confluentinc/cp-kafka:latest
+    image: confluentinc/cp-kafka:7.6.1
     container_name: book-kafka
     environment:
       KAFKA_BROKER_ID: 1
@@ -54,8 +54,8 @@ services:
   # Redis (Auth caching of login -> userId)
   redis:
     container_name: book-redis
-    image: docker.io/bitnami/redis:7.0
-    command: redis-server --requirepass ${REDIS_PASSWORD}
+    image: redis:7
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
     ports:
       - "6379:6379"
     env_file: [.env]

@@ -1,10 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Expose, plainToInstance } from 'class-transformer';
 import { IsEnum, IsString } from 'class-validator';
-import {
-  TransactionStatus,
-  TransactionType,
-} from '../transaction.types';
+import { TransactionStatus, TransactionType } from '../transaction.types';
 import { TransactionEntity } from '../entities/transaction.entity';
 
 /**
