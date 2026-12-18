@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: book-ingress
+  namespace: book
+spec:
+  ingressClassName: nginx
+  rules:
+    # Сервисы сами добавляют глобальный префикс (/api/account и т.д.),
+    # поэтому путь пробрасывается без переписывания.
+    - http:
+        paths:
+          - path: /api/account
+            pathType: Prefix
+            backend:
+              service:
+                name: account
+                port:
+                  number: 9000
+          - path: /api/auth
+            pathType: Prefix
+            backend:
+              service:
+                name: auth
+                port:
+                  number: 9001
+          - path: /api/transaction
+            pathType: Prefix
+            backend:
+              service:
+                name: transaction
+                port:
+                  number: 9002

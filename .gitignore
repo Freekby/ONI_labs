@@ -1,0 +1,10 @@
+node_modules/
+dist/
+docker/volumes/
+*.log
+.DS_Store
+
+# Извлеченный текст книги (учебные материалы, не часть проекта)
+chapters.txt
+pdf_head.txt
+chapter5.txt

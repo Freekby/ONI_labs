@@ -1,0 +1,209 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: account
+  namespace: book
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: account
+  template:
+    metadata:
+      labels:
+        app: account
+    spec:
+      containers:
+        - name: account
+          image: account:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9000
+          envFrom:
+            - configMapRef:
+                name: book-config
+          env:
+            - name: SERVICE_NAME
+              value: account
+            - name: HTTP_PORT
+              value: "9000"
+            - name: HTTP_PREFIX
+              value: /api/account
+            - name: DB_DATABASE
+              value: account-db
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: DB_PASSWORD
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: REDIS_PASSWORD
+            - name: KAFKA_CLIENT_ID
+              value: account
+            - name: KAFKA_CONSUMER_GROUP_ID
+              value: account-consumer
+            # Миграции выполняет Job account-migration (k8s/migrations.yaml)
+            - name: DB_MIGRATIONS_RUN
+              value: "false"
+          readinessProbe:
+            tcpSocket:
+              port: 9000
+            initialDelaySeconds: 15
+          livenessProbe:
+            tcpSocket:
+              port: 9000
+            initialDelaySeconds: 40
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: account
+  namespace: book
+spec:
+  selector:
+    app: account
+  ports:
+    - port: 9000
+      targetPort: 9000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+  namespace: book
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth
+  template:
+    metadata:
+      labels:
+        app: auth
+    spec:
+      containers:
+        - name: auth
+          image: auth:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9001
+          envFrom:
+            - configMapRef:
+                name: book-config
+          env:
+            - name: SERVICE_NAME
+              value: auth
+            - name: HTTP_PORT
+              value: "9001"
+            - name: HTTP_PREFIX
+              value: /api/auth
+            - name: JWT_ALG
+              value: HS256
+            - name: JWT_ACCESS_EXP
+              value: 1h
+            - name: JWT_REFRESH_EXP
+              value: 24h
+            - name: JWT_ACCESS_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: JWT_ACCESS_SECRET
+            - name: JWT_REFRESH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: JWT_REFRESH_SECRET
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: REDIS_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: 9001
+            initialDelaySeconds: 15
+          livenessProbe:
+            tcpSocket:
+              port: 9001
+            initialDelaySeconds: 40
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+  namespace: book
+spec:
+  selector:
+    app: auth
+  ports:
+    - port: 9001
+      targetPort: 9001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transaction
+  namespace: book
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: transaction
+  template:
+    metadata:
+      labels:
+        app: transaction
+    spec:
+      containers:
+        - name: transaction
+          image: transaction:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9002
+          envFrom:
+            - configMapRef:
+                name: book-config
+          env:
+            - name: SERVICE_NAME
+              value: transaction
+            - name: HTTP_PORT
+              value: "9002"
+            - name: HTTP_PREFIX
+              value: /api/transaction
+            - name: DB_DATABASE
+              value: transaction-db
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: book-secret
+                  key: DB_PASSWORD
+            - name: KAFKA_CLIENT_ID
+              value: transaction
+            - name: KAFKA_CONSUMER_GROUP_ID
+              value: transaction-consumer
+            # Миграции выполняет Job transaction-migration (k8s/migrations.yaml)
+            - name: DB_MIGRATIONS_RUN
+              value: "false"
+          readinessProbe:
+            tcpSocket:
+              port: 9002
+            initialDelaySeconds: 15
+          livenessProbe:
+            tcpSocket:
+              port: 9002
+            initialDelaySeconds: 40
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: transaction
+  namespace: book
+spec:
+  selector:
+    app: transaction
+  ports:
+    - port: 9002
+      targetPort: 9002
