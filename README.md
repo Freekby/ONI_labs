@@ -6,6 +6,10 @@
 распределёнными транзакциями (паттерн **Saga**) и развёртыванием в
 Docker / Kubernetes.
 
+> **Разворачиваете на новой машине?** Пошаговая инструкция со всеми командами,
+> тестами и проверкой — в [GUIDE.md](GUIDE.md). Сквозная проверка API:
+> `./scripts/smoke-test.sh`.
+
 ## Архитектура
 
 ```
@@ -66,14 +70,21 @@ cd docker
 docker compose up -d
 cd ..
 
-# 2. Собрать и запустить сервисы (в каждом каталоге — свой .env уже внутри)
-cd account && npm install && npm run build && npm start &   # :9000
-cd auth     && npm install && npm run build && npm start &   # :9001
-cd transaction && npm install && npm run build && npm start & # :9002
+# 2. Установить зависимости и собрать сервисы (в каждом каталоге — свой .env)
+for s in account auth transaction; do (cd $s && npm ci && npm run build); done
+
+# 3. Запустить три сервиса — каждый из своего каталога (три терминала),
+#    т.к. .env читается из текущего рабочего каталога
+cd account     && npm run start:prod   # :9000
+cd auth        && npm run start:prod   # :9001
+cd transaction && npm run start:prod   # :9002
+# либо одной командой из корня: npm --prefix account run start:prod &
 ```
 
 Миграции выполняются автоматически при старте (`DB_MIGRATIONS_RUN=true`);
 можно запустить их и вручную: `npm run migration:run` (в каталоге сервиса).
+
+Подробный пошаговый гайд для новой машины — [GUIDE.md](GUIDE.md).
 
 ## Тесты, линтер, CI (главы 1 и 5)
 
@@ -225,6 +236,8 @@ transaction/      # микросервис Transaction (глава 4)
 docker/           # docker-compose.yaml (инфраструктура), docker-compose.full.yaml (весь стек), .env, sql/init.sql
 k8s/              # манифесты Kubernetes (глава 5), в т.ч. migrations.yaml (Job'ы миграций)
 .github/workflows/# GitHub Actions: lint + test + build, сборка образов (глава 5)
+scripts/          # smoke-test.sh — сквозная проверка API (21 проверка)
+GUIDE.md          # полный гайд по развёртыванию и проверке на новой машине
 ```
 
 В каждом сервисе дополнительно: `Dockerfile`, `Dockerfile.migration`,
